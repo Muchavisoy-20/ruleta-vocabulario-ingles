@@ -1,0 +1,880 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ruleta de Vocabulario en Inglés</title>
+<style>
+  /* ===== RESET & BASE ===== */
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0f1117;
+    --surface: #1a1d2e;
+    --surface2: #232740;
+    --accent: #6c63ff;
+    --accent2: #ff6584;
+    --accent3: #43e97b;
+    --gold: #ffd700;
+    --text: #e8eaf6;
+    --text-muted: #8892b0;
+    --correct: #43e97b;
+    --wrong: #ff6584;
+    --border: rgba(108,99,255,0.3);
+  }
+
+  body {
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ===== ANIMATED BACKGROUND ===== */
+  body::before {
+    content: '';
+    position: fixed; inset: 0;
+    background: radial-gradient(ellipse at 20% 20%, rgba(108,99,255,0.12) 0%, transparent 60%),
+                radial-gradient(ellipse at 80% 80%, rgba(255,101,132,0.08) 0%, transparent 60%);
+    pointer-events: none; z-index: 0;
+  }
+
+  /* ===== HEADER ===== */
+  header {
+    text-align: center;
+    padding: 2rem 1rem 1rem;
+    position: relative; z-index: 1;
+  }
+  header h1 {
+    font-size: clamp(1.6rem, 4vw, 2.8rem);
+    font-weight: 800;
+    background: linear-gradient(135deg, #6c63ff, #ff6584, #43e97b);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    letter-spacing: -0.5px;
+  }
+  header p { color: var(--text-muted); margin-top: 0.4rem; font-size: 0.95rem; }
+
+  /* ===== MAIN LAYOUT ===== */
+  .app {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 1rem 1.5rem 3rem;
+    position: relative; z-index: 1;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1.5rem;
+    align-items: start;
+  }
+
+  @media (max-width: 780px) {
+    .app { grid-template-columns: 1fr; }
+  }
+
+  /* ===== CARD ===== */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 1.5rem;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+  }
+  .card-title {
+    font-size: 0.8rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    color: var(--accent);
+    margin-bottom: 1rem;
+  }
+
+  /* ===== ROULETTE ===== */
+  .roulette-wrapper {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1.2rem;
+  }
+
+  .wheel-container {
+    position: relative;
+    width: min(380px, 90vw);
+    height: min(380px, 90vw);
+  }
+
+  /* Pointer arrow */
+  .pointer {
+    position: absolute;
+    top: -18px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 0;
+    height: 0;
+    border-left: 14px solid transparent;
+    border-right: 14px solid transparent;
+    border-top: 28px solid var(--gold);
+    filter: drop-shadow(0 2px 8px rgba(255,215,0,0.7));
+    z-index: 10;
+  }
+
+  #wheel {
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    box-shadow: 0 0 40px rgba(108,99,255,0.4), 0 0 80px rgba(108,99,255,0.2);
+    transition: transform 0s;
+    cursor: pointer;
+  }
+
+  #wheel.spinning {
+    cursor: not-allowed;
+  }
+
+  /* Center circle */
+  .center-btn {
+    position: absolute;
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    width: 56px; height: 56px;
+    border-radius: 50%;
+    background: var(--bg);
+    border: 3px solid var(--accent);
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.4rem;
+    box-shadow: 0 0 20px rgba(108,99,255,0.6);
+    transition: transform 0.15s, box-shadow 0.15s;
+    z-index: 10;
+  }
+  .center-btn:hover { transform: translate(-50%, -50%) scale(1.1); box-shadow: 0 0 30px rgba(108,99,255,0.9); }
+  .center-btn:disabled { opacity: 0.5; cursor: not-allowed; transform: translate(-50%, -50%); }
+
+  /* ===== SPIN BUTTON ===== */
+  .spin-btn {
+    padding: 0.85rem 2.5rem;
+    border: none;
+    border-radius: 50px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    color: #fff;
+    font-size: 1.05rem;
+    font-weight: 700;
+    cursor: pointer;
+    letter-spacing: 0.5px;
+    box-shadow: 0 4px 20px rgba(108,99,255,0.4);
+    transition: transform 0.15s, box-shadow 0.15s, opacity 0.15s;
+    width: 100%;
+    max-width: 280px;
+  }
+  .spin-btn:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 8px 30px rgba(108,99,255,0.6); }
+  .spin-btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+  /* ===== WORD DISPLAY ===== */
+  .word-display {
+    text-align: center;
+    padding: 1.5rem;
+    border-radius: 16px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    min-height: 100px;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    gap: 0.5rem;
+  }
+  .word-display .label { font-size: 0.75rem; color: var(--text-muted); letter-spacing: 2px; text-transform: uppercase; }
+  .word-display .word {
+    font-size: clamp(2rem, 6vw, 3.2rem);
+    font-weight: 900;
+    color: var(--gold);
+    letter-spacing: 2px;
+    text-shadow: 0 0 30px rgba(255,215,0,0.5);
+    transition: all 0.3s;
+  }
+  .word-display .translation { color: var(--text-muted); font-size: 1rem; font-style: italic; }
+
+  /* ===== FEEDBACK ===== */
+  .feedback-box {
+    text-align: center;
+    padding: 1.2rem;
+    border-radius: 16px;
+    font-size: 1.1rem;
+    font-weight: 700;
+    transition: all 0.4s;
+    min-height: 68px;
+    display: flex; align-items: center; justify-content: center;
+    gap: 0.5rem;
+  }
+  .feedback-box.correct {
+    background: rgba(67,233,123,0.15);
+    border: 1px solid var(--correct);
+    color: var(--correct);
+  }
+  .feedback-box.wrong {
+    background: rgba(255,101,132,0.15);
+    border: 1px solid var(--wrong);
+    color: var(--wrong);
+  }
+  .feedback-box.neutral {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--text-muted);
+  }
+  .feedback-box.listening {
+    background: rgba(108,99,255,0.15);
+    border: 1px solid var(--accent);
+    color: var(--accent);
+    animation: pulse 1.2s ease-in-out infinite;
+  }
+  @keyframes pulse {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(108,99,255,0.4); }
+    50% { box-shadow: 0 0 0 10px rgba(108,99,255,0); }
+  }
+
+  /* ===== MIC BUTTON ===== */
+  .mic-btn {
+    width: 100%;
+    padding: 1rem;
+    border: 2px solid var(--accent);
+    border-radius: 50px;
+    background: transparent;
+    color: var(--accent);
+    font-size: 1rem;
+    font-weight: 700;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    gap: 0.6rem;
+    transition: all 0.2s;
+  }
+  .mic-btn:hover:not(:disabled) { background: rgba(108,99,255,0.2); }
+  .mic-btn.recording {
+    background: rgba(255,101,132,0.15);
+    border-color: var(--accent2);
+    color: var(--accent2);
+    animation: pulse 1s infinite;
+  }
+  .mic-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  /* ===== SCORE PANEL ===== */
+  .score-panel {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0.75rem;
+  }
+  .score-item {
+    background: var(--surface2);
+    border-radius: 14px;
+    padding: 1rem 0.5rem;
+    text-align: center;
+    border: 1px solid var(--border);
+  }
+  .score-item .val {
+    font-size: 2rem;
+    font-weight: 900;
+    line-height: 1;
+  }
+  .score-item .lbl {
+    font-size: 0.7rem;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-top: 0.3rem;
+  }
+  .score-item.total .val { color: var(--accent); }
+  .score-item.correct .val { color: var(--correct); }
+  .score-item.wrong .val { color: var(--wrong); }
+
+  /* ===== HISTORY ===== */
+  .history-list {
+    list-style: none;
+    max-height: 220px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+  }
+  .history-list::-webkit-scrollbar { width: 4px; }
+  .history-list::-webkit-scrollbar-track { background: transparent; }
+  .history-list::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+
+  .history-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0.5rem 0.75rem;
+    border-radius: 10px;
+    font-size: 0.9rem;
+    border: 1px solid transparent;
+  }
+  .history-item.ok { background: rgba(67,233,123,0.08); border-color: rgba(67,233,123,0.2); }
+  .history-item.fail { background: rgba(255,101,132,0.08); border-color: rgba(255,101,132,0.2); }
+  .history-item .heard { color: var(--text-muted); font-style: italic; font-size: 0.8rem; }
+  .history-item .icon { font-size: 1.1rem; }
+
+  /* ===== TTS BUTTON ===== */
+  .tts-btn {
+    background: none;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text-muted);
+    cursor: pointer;
+    padding: 0.3rem 0.7rem;
+    font-size: 1rem;
+    transition: all 0.15s;
+    margin-top: 0.5rem;
+  }
+  .tts-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+  /* ===== INSTRUCTIONS ===== */
+  .steps {
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+  }
+  .step {
+    display: flex;
+    gap: 0.8rem;
+    align-items: flex-start;
+    font-size: 0.88rem;
+    color: var(--text-muted);
+    line-height: 1.5;
+  }
+  .step-num {
+    min-width: 24px; height: 24px;
+    border-radius: 50%;
+    background: var(--accent);
+    color: #fff;
+    font-size: 0.75rem;
+    font-weight: 800;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+
+  /* ===== NO-SPEECH SUPPORT ===== */
+  .no-support {
+    background: rgba(255,101,132,0.1);
+    border: 1px solid var(--wrong);
+    border-radius: 12px;
+    padding: 1rem;
+    font-size: 0.9rem;
+    color: var(--wrong);
+    text-align: center;
+    display: none;
+  }
+
+  /* ===== CONFETTI BURST (simple CSS) ===== */
+  @keyframes confettiFall {
+    0%   { transform: translateY(-20px) rotate(0deg); opacity: 1; }
+    100% { transform: translateY(100px) rotate(720deg); opacity: 0; }
+  }
+  .confetti-piece {
+    position: fixed;
+    width: 8px; height: 14px;
+    border-radius: 2px;
+    animation: confettiFall 0.9s ease forwards;
+    pointer-events: none;
+    z-index: 9999;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>🎡 Ruleta de Vocabulario en Inglés</h1>
+  <p>Gira la ruleta · Escucha la palabra · Pronúnciala correctamente</p>
+</header>
+
+<div class="app">
+
+  <!-- ── LEFT COLUMN ── -->
+  <div style="display:flex;flex-direction:column;gap:1.2rem;">
+
+    <!-- Roulette card -->
+    <div class="card">
+      <div class="roulette-wrapper">
+        <div class="wheel-container">
+          <div class="pointer"></div>
+          <canvas id="wheel" width="380" height="380"></canvas>
+          <button class="center-btn" id="centerBtn" title="Girar ruleta">🎯</button>
+        </div>
+        <button class="spin-btn" id="spinBtn">🎲 ¡Girar Ruleta!</button>
+      </div>
+    </div>
+
+    <!-- Word display -->
+    <div class="card">
+      <div class="word-display">
+        <span class="label">Palabra seleccionada</span>
+        <span class="word" id="currentWord">---</span>
+        <span class="translation" id="wordTranslation">Gira la ruleta para comenzar</span>
+        <button class="tts-btn" id="ttsBtn" title="Escuchar pronunciación">🔊 Escuchar</button>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ── RIGHT COLUMN ── -->
+  <div style="display:flex;flex-direction:column;gap:1.2rem;">
+
+    <!-- Score -->
+    <div class="card">
+      <div class="card-title">📊 Marcador</div>
+      <div class="score-panel">
+        <div class="score-item total">
+          <div class="val" id="scorePts">0</div>
+          <div class="lbl">Puntos</div>
+        </div>
+        <div class="score-item correct">
+          <div class="val" id="scoreOk">0</div>
+          <div class="lbl">Aciertos</div>
+        </div>
+        <div class="score-item wrong">
+          <div class="val" id="scoreErr">0</div>
+          <div class="lbl">Errores</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Feedback -->
+    <div class="card">
+      <div class="card-title">🎙️ Reconocimiento de Voz</div>
+      <div class="no-support" id="noSupport">
+        Tu navegador no soporta Web Speech API. Usa Chrome o Edge.
+      </div>
+      <div style="display:flex;flex-direction:column;gap:0.75rem;">
+        <div class="feedback-box neutral" id="feedbackBox">
+          🎡 Gira la ruleta para comenzar
+        </div>
+        <button class="mic-btn" id="micBtn" disabled>
+          🎤 <span id="micLabel">Pronunciar</span>
+        </button>
+        <div id="heardText" style="text-align:center;font-size:0.85rem;color:var(--text-muted);min-height:1.2em;"></div>
+      </div>
+    </div>
+
+    <!-- Instructions -->
+    <div class="card">
+      <div class="card-title">📋 Instrucciones</div>
+      <div class="steps">
+        <div class="step"><div class="step-num">1</div>Haz clic en <strong>Girar Ruleta</strong> para seleccionar una palabra aleatoria.</div>
+        <div class="step"><div class="step-num">2</div>El sistema <strong>pronunciará automáticamente</strong> la palabra en inglés vía síntesis de voz.</div>
+        <div class="step"><div class="step-num">3</div>Presiona <strong>Pronunciar</strong> y di la palabra en voz alta.</div>
+        <div class="step"><div class="step-num">4</div>La app comparará tu pronunciación y mostrará si fue ✅ correcta o ❌ incorrecta.</div>
+      </div>
+    </div>
+
+    <!-- History -->
+    <div class="card">
+      <div class="card-title">📜 Historial</div>
+      <ul class="history-list" id="historyList">
+        <li style="color:var(--text-muted);font-size:0.85rem;text-align:center;padding:0.5rem;">
+          Sin intentos aún
+        </li>
+      </ul>
+    </div>
+
+  </div>
+
+</div>
+
+<script>
+// ============================================================
+//  DATOS: 20 palabras en inglés con traducción y emoji
+// ============================================================
+const WORDS = [
+  { en: "apple",    es: "manzana",    emoji: "🍎" },
+  { en: "dog",      es: "perro",      emoji: "🐶" },
+  { en: "cat",      es: "gato",       emoji: "🐱" },
+  { en: "house",    es: "casa",       emoji: "🏠" },
+  { en: "school",   es: "escuela",    emoji: "🏫" },
+  { en: "water",    es: "agua",       emoji: "💧" },
+  { en: "book",     es: "libro",      emoji: "📚" },
+  { en: "teacher",  es: "maestro/a",  emoji: "👩‍🏫" },
+  { en: "computer", es: "computadora",emoji: "💻" },
+  { en: "music",    es: "música",     emoji: "🎵" },
+  { en: "sun",      es: "sol",        emoji: "☀️" },
+  { en: "bird",     es: "pájaro",     emoji: "🐦" },
+  { en: "flower",   es: "flor",       emoji: "🌸" },
+  { en: "bread",    es: "pan",        emoji: "🍞" },
+  { en: "tree",     es: "árbol",      emoji: "🌳" },
+  { en: "car",      es: "carro",      emoji: "🚗" },
+  { en: "moon",     es: "luna",       emoji: "🌙" },
+  { en: "fire",     es: "fuego",      emoji: "🔥" },
+  { en: "star",     es: "estrella",   emoji: "⭐" },
+  { en: "phone",    es: "teléfono",   emoji: "📱" },
+];
+
+// Paleta de colores para los segmentos de la ruleta
+const PALETTE = [
+  "#6c63ff","#ff6584","#43e97b","#f7971e","#00c6ff",
+  "#f953c6","#43b89c","#ffd700","#e94b3c","#56ccf2",
+  "#6c63ff","#ff6584","#43e97b","#f7971e","#00c6ff",
+  "#f953c6","#43b89c","#ffd700","#e94b3c","#56ccf2",
+];
+
+// ============================================================
+//  ESTADO GLOBAL
+// ============================================================
+let currentWordIndex = -1;
+let spinning = false;
+let currentAngle = 0;        // Ángulo actual de la rueda (radianes)
+let targetAngle   = 0;
+let animStart     = null;
+let animDuration  = 4500;    // ms de animación
+let recognition   = null;
+let isRecording   = false;
+let pts = 0, ok = 0, err = 0;
+let historyItems = [];
+let wordLocked = false;       // true mientras esperamos pronunciación
+
+// ============================================================
+//  CANVAS: DIBUJAR LA RULETA
+// ============================================================
+const canvas = document.getElementById('wheel');
+const ctx    = canvas.getContext('2d');
+const N      = WORDS.length;
+const ARC    = (2 * Math.PI) / N;
+
+function drawWheel(rotationAngle) {
+  const cx = canvas.width  / 2;
+  const cy = canvas.height / 2;
+  const R  = cx - 4;
+
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  // Sombra exterior
+  ctx.save();
+  ctx.shadowColor = 'rgba(108,99,255,0.5)';
+  ctx.shadowBlur  = 24;
+
+  for (let i = 0; i < N; i++) {
+    const startAngle = rotationAngle + i * ARC;
+    const endAngle   = startAngle + ARC;
+    const midAngle   = startAngle + ARC / 2;
+
+    // Sector
+    ctx.beginPath();
+    ctx.moveTo(cx, cy);
+    ctx.arc(cx, cy, R, startAngle, endAngle);
+    ctx.closePath();
+    ctx.fillStyle = PALETTE[i];
+    ctx.fill();
+
+    // Borde del sector
+    ctx.strokeStyle = 'rgba(15,17,23,0.6)';
+    ctx.lineWidth   = 2;
+    ctx.stroke();
+
+    // Texto (emoji + palabra)
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(midAngle);
+    ctx.textAlign    = 'right';
+    ctx.textBaseline = 'middle';
+
+    // Emoji
+    ctx.font = `${Math.max(12, R * 0.08)}px serif`;
+    ctx.fillStyle = '#fff';
+    ctx.fillText(WORDS[i].emoji, R * 0.93, -4);
+
+    // Palabra
+    const fontSize = Math.max(9, Math.min(14, R * 0.065));
+    ctx.font        = `bold ${fontSize}px 'Segoe UI', sans-serif`;
+    ctx.fillStyle   = '#fff';
+    ctx.shadowColor = 'rgba(0,0,0,0.8)';
+    ctx.shadowBlur  = 4;
+    ctx.fillText(WORDS[i].en.toUpperCase(), R * 0.78, 10);
+
+    ctx.restore();
+  }
+
+  ctx.restore();
+
+  // Círculo central
+  ctx.beginPath();
+  ctx.arc(cx, cy, 28, 0, 2 * Math.PI);
+  ctx.fillStyle = '#0f1117';
+  ctx.fill();
+  ctx.strokeStyle = '#6c63ff';
+  ctx.lineWidth   = 3;
+  ctx.stroke();
+}
+
+drawWheel(currentAngle);
+
+// ============================================================
+//  ANIMACIÓN DE GIRO
+// ============================================================
+function easeOutCubic(t) { return 1 - Math.pow(1 - t, 4); }
+
+function animateWheel(timestamp) {
+  if (!animStart) animStart = timestamp;
+  const elapsed  = timestamp - animStart;
+  const progress = Math.min(elapsed / animDuration, 1);
+  const eased    = easeOutCubic(progress);
+
+  currentAngle = eased * targetAngle;
+  drawWheel(currentAngle % (2 * Math.PI));
+
+  if (progress < 1) {
+    requestAnimationFrame(animateWheel);
+  } else {
+    currentAngle = currentAngle % (2 * Math.PI);
+    spinning = false;
+    canvas.classList.remove('spinning');
+
+    // Determinar qué sector apunta hacia arriba (puntero en -PI/2)
+    // El puntero está en la parte superior → -PI/2
+    // El ángulo relativo al puntero:
+    const pointerAngle = -Math.PI / 2;
+    const normalizedAngle = ((pointerAngle - currentAngle) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI);
+    currentWordIndex = Math.floor(normalizedAngle / ARC) % N;
+
+    onWordSelected();
+    document.getElementById('spinBtn').disabled   = false;
+    document.getElementById('centerBtn').disabled = false;
+  }
+}
+
+function spin() {
+  if (spinning || wordLocked) return;
+  spinning   = true;
+  animStart  = null;
+  wordLocked = false;
+  canvas.classList.add('spinning');
+
+  document.getElementById('spinBtn').disabled   = true;
+  document.getElementById('centerBtn').disabled = true;
+  document.getElementById('micBtn').disabled    = true;
+  document.getElementById('feedbackBox').className = 'feedback-box neutral';
+  document.getElementById('feedbackBox').innerHTML  = '🎡 Girando…';
+  document.getElementById('heardText').textContent  = '';
+  document.getElementById('currentWord').textContent = '---';
+  document.getElementById('wordTranslation').textContent = 'Seleccionando…';
+
+  // Número de vueltas aleatorio (5–10 completas) + ángulo aleatorio de parada
+  const extraTurns = (5 + Math.random() * 5) * 2 * Math.PI;
+  targetAngle      = currentAngle + extraTurns + Math.random() * 2 * Math.PI;
+
+  requestAnimationFrame(animateWheel);
+}
+
+// ============================================================
+//  LÓGICA POST-GIRO
+// ============================================================
+function onWordSelected() {
+  const word = WORDS[currentWordIndex];
+  document.getElementById('currentWord').textContent      = word.en;
+  document.getElementById('wordTranslation').textContent  = `${word.emoji}  ${word.es}`;
+
+  setFeedback('neutral', `🔊 Pronunciando: <strong>${word.en}</strong>…`);
+
+  // Síntesis de voz automática
+  speakWord(word.en, () => {
+    wordLocked = true;
+    document.getElementById('micBtn').disabled = false;
+    setFeedback('listening', `🎤 Ahora pronúncia: <strong>${word.en}</strong>`);
+  });
+}
+
+// ============================================================
+//  SÍNTESIS DE VOZ (TTS)
+// ============================================================
+function speakWord(word, onEnd) {
+  if (!('speechSynthesis' in window)) {
+    if (onEnd) onEnd();
+    return;
+  }
+  window.speechSynthesis.cancel();
+  const utt   = new SpeechSynthesisUtterance(word);
+  utt.lang    = 'en-US';
+  utt.rate    = 0.85;
+  utt.pitch   = 1;
+  utt.volume  = 1;
+
+  // Seleccionar voz en inglés si está disponible
+  const voices = window.speechSynthesis.getVoices();
+  const engVoice = voices.find(v => v.lang.startsWith('en') && v.localService);
+  if (engVoice) utt.voice = engVoice;
+
+  utt.onend   = onEnd || null;
+  window.speechSynthesis.speak(utt);
+}
+
+document.getElementById('ttsBtn').addEventListener('click', () => {
+  if (currentWordIndex < 0) return;
+  speakWord(WORDS[currentWordIndex].en);
+});
+
+// ============================================================
+//  RECONOCIMIENTO DE VOZ (STT)
+// ============================================================
+const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+if (!SpeechRecognition) {
+  document.getElementById('noSupport').style.display = 'block';
+  document.getElementById('micBtn').style.display    = 'none';
+} else {
+  recognition = new SpeechRecognition();
+  recognition.lang        = 'en-US';
+  recognition.continuous  = false;
+  recognition.interimResults = true;
+  recognition.maxAlternatives = 3;
+
+  recognition.onstart = () => {
+    isRecording = true;
+    document.getElementById('micBtn').classList.add('recording');
+    document.getElementById('micLabel').textContent = 'Escuchando…';
+    setFeedback('listening', '🎤 Escuchando tu pronunciación…');
+    document.getElementById('heardText').textContent = '';
+  };
+
+  recognition.onresult = (e) => {
+    const results = e.results[0];
+    const transcript = results[0].transcript.toLowerCase().trim();
+    document.getElementById('heardText').textContent = `Escuché: "${transcript}"`;
+
+    if (results.isFinal) {
+      evaluatePronunciation(transcript);
+    }
+  };
+
+  recognition.onerror = (e) => {
+    isRecording = false;
+    document.getElementById('micBtn').classList.remove('recording');
+    document.getElementById('micLabel').textContent = 'Pronunciar';
+
+    if (e.error === 'not-allowed') {
+      setFeedback('wrong', '🚫 Permiso de micrófono denegado');
+    } else if (e.error === 'no-speech') {
+      setFeedback('neutral', '🔇 No se detectó voz. Intenta de nuevo.');
+    } else {
+      setFeedback('wrong', `❌ Error: ${e.error}`);
+    }
+  };
+
+  recognition.onend = () => {
+    isRecording = false;
+    document.getElementById('micBtn').classList.remove('recording');
+    document.getElementById('micLabel').textContent = 'Pronunciar';
+  };
+}
+
+// ============================================================
+//  EVALUACIÓN DE PRONUNCIACIÓN
+// ============================================================
+function evaluatePronunciation(heard) {
+  if (currentWordIndex < 0) return;
+  const expected = WORDS[currentWordIndex].en.toLowerCase().trim();
+
+  // Comparación flexible: coincidencia exacta O si la palabra está contenida
+  const isCorrect = heard === expected ||
+                    heard.includes(expected) ||
+                    expected.includes(heard) ||
+                    similarity(heard, expected) >= 0.75;
+
+  if (isCorrect) {
+    pts += 10; ok++;
+    setFeedback('correct', `✅ ¡Excelente! Pronunciaste <strong>"${expected}"</strong> correctamente.`);
+    addHistory(expected, heard, true);
+    spawnConfetti();
+  } else {
+    err++;
+    setFeedback('wrong', `❌ Incorrecto. Dijiste <strong>"${heard}"</strong>, era <strong>"${expected}"</strong>.`);
+    addHistory(expected, heard, false);
+    // Repetir la palabra correcta
+    setTimeout(() => speakWord(expected), 800);
+  }
+
+  updateScore();
+  wordLocked = false;
+  document.getElementById('micBtn').disabled = true;
+  document.getElementById('spinBtn').disabled   = false;
+  document.getElementById('centerBtn').disabled = false;
+}
+
+// Similitud de Levenshtein normalizada
+function similarity(a, b) {
+  const m = a.length, n = b.length;
+  const dp = Array.from({length: m+1}, (_, i) => Array.from({length: n+1}, (_, j) => i === 0 ? j : j === 0 ? i : 0));
+  for (let i = 1; i <= m; i++)
+    for (let j = 1; j <= n; j++)
+      dp[i][j] = a[i-1] === b[j-1] ? dp[i-1][j-1] : 1 + Math.min(dp[i-1][j], dp[i][j-1], dp[i-1][j-1]);
+  return 1 - dp[m][n] / Math.max(m, n);
+}
+
+// ============================================================
+//  UI HELPERS
+// ============================================================
+function setFeedback(type, html) {
+  const box = document.getElementById('feedbackBox');
+  box.className = `feedback-box ${type}`;
+  box.innerHTML = html;
+}
+
+function updateScore() {
+  document.getElementById('scorePts').textContent = pts;
+  document.getElementById('scoreOk').textContent  = ok;
+  document.getElementById('scoreErr').textContent = err;
+}
+
+function addHistory(expected, heard, correct) {
+  historyItems.unshift({ expected, heard, correct });
+  if (historyItems.length > 20) historyItems.pop();
+
+  const ul = document.getElementById('historyList');
+  ul.innerHTML = historyItems.map(item => `
+    <li class="history-item ${item.correct ? 'ok' : 'fail'}">
+      <span>
+        <strong>${item.expected}</strong>
+        <span class="heard"> → "${item.heard}"</span>
+      </span>
+      <span class="icon">${item.correct ? '✅' : '❌'}</span>
+    </li>
+  `).join('');
+}
+
+function spawnConfetti() {
+  const colors = ['#6c63ff','#ff6584','#43e97b','#ffd700','#00c6ff'];
+  for (let i = 0; i < 28; i++) {
+    const div = document.createElement('div');
+    div.className = 'confetti-piece';
+    div.style.cssText = `
+      left: ${20 + Math.random() * 60}%;
+      top:  ${20 + Math.random() * 30}%;
+      background: ${colors[Math.floor(Math.random() * colors.length)]};
+      animation-delay: ${Math.random() * 0.3}s;
+      animation-duration: ${0.6 + Math.random() * 0.6}s;
+      transform: rotate(${Math.random() * 360}deg);
+    `;
+    document.body.appendChild(div);
+    div.addEventListener('animationend', () => div.remove());
+  }
+}
+
+// ============================================================
+//  EVENT LISTENERS
+// ============================================================
+document.getElementById('spinBtn').addEventListener('click', spin);
+document.getElementById('centerBtn').addEventListener('click', spin);
+
+document.getElementById('micBtn').addEventListener('click', () => {
+  if (!recognition) return;
+  if (isRecording) {
+    recognition.stop();
+  } else {
+    recognition.start();
+  }
+});
+
+// Cargar voces cuando estén disponibles
+if ('speechSynthesis' in window) {
+  window.speechSynthesis.onvoiceschanged = () => window.speechSynthesis.getVoices();
+  window.speechSynthesis.getVoices();
+}
+
+// Init: dibujar rueda y estado inicial
+drawWheel(currentAngle);
+</script>
+</body>
+</html>
